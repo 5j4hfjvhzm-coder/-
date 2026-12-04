@@ -213,3 +213,16 @@ WordGames/WordGames/
 ├── Speech.swift          발음 읽기 (TTS)
 └── Views/                Home(단어장 고르기 포함), MatchGame, RainGame, SpellGame, ResultCard
 ```
+
+---
+
+# 단어 게임 PC 버전 (Windows exe)
+
+`WordGamesPC/` — 위 **단어 게임** 3가지(짝 맞추기 · 단어 비 · 철자 퍼즐)를 PC용으로 옮긴 거예요. 기본 단어장, CSV 가져오기, 최고 기록이 똑같이 있어요.
+
+- **exe 없이 바로 하기**: `WordGamesPC/web/index.html` 을 더블클릭하면 Edge/Chrome에서 바로 게임이 열려요
+- **키보드**: 단어 비는 `1`~`4` 로 고르기, `Space` 일시정지 / 철자 퍼즐은 글자를 그냥 치면 되고 `Backspace` 지우기, `Enter` 발음 듣기 / 결과 화면에서 `Enter` 다시 하기
+- **exe 만들기** (Windows): [Go](https://go.dev/dl/)를 설치하고 `WordGamesPC` 폴더에서
+  `go build -ldflags "-s -w" -o WordGames.exe .` → `WordGames.exe` 더블클릭.
+  게임이 Edge 앱 창으로 열리고, 같이 뜨는 검은 창을 닫으면 꺼져요. (Mac/Linux에서는 `./build.sh` 로 아이콘 포함 exe를 만들어요)
+- 단어장을 바꾸려면 iOS 앱의 `BuiltInWords.swift` 를 고친 뒤 `./build.sh` 를 다시 돌리면 `web/index.html` 에도 들어가요
