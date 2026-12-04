@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "빠른 사전",
+  "short_name": "빠른 사전",
+  "version": "1.0.0",
+  "description": "어느 페이지에서든 단어를 더블클릭하거나 단축키(Alt+Shift+D)로 영한·국어 사전을 바로 찾아요. (네이버 사전)",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": {
+    "default_title": "빠른 사전 (Alt+Shift+D)",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/16.png", "32": "icons/32.png" }
+  },
+  "side_panel": { "default_path": "popup.html?panel=1" },
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": ["storage", "contextMenus", "sidePanel", "declarativeNetRequest"],
+  "host_permissions": ["https://*.dict.naver.com/*", "https://dict.naver.com/*"],
+  "declarative_net_request": {
+    "rule_resources": [{ "id": "naver_headers", "enabled": true, "path": "rules/naver.json" }]
+  },
+  "content_scripts": [{
+    "matches": ["<all_urls>"],
+    "js": ["render.js", "content.js"],
+    "all_frames": true,
+    "run_at": "document_idle"
+  }],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Alt+Shift+D", "mac": "Alt+Shift+D" },
+      "description": "사전 창 열기"
+    },
+    "lookup-selection": {
+      "suggested_key": { "default": "Alt+Shift+S", "mac": "Alt+Shift+S" },
+      "description": "선택한 단어 뜻 보기"
+    }
+  }
+}

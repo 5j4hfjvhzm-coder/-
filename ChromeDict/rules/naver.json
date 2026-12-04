@@ -1,0 +1,17 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": {
+      "type": "modifyHeaders",
+      "requestHeaders": [
+        { "header": "Referer", "operation": "set", "value": "https://en.dict.naver.com/" },
+        { "header": "Origin", "operation": "remove" }
+      ]
+    },
+    "condition": {
+      "regexFilter": "^https://(en\\.|ko\\.)?dict\\.naver\\.com/api3/",
+      "resourceTypes": ["xmlhttprequest"]
+    }
+  }
+]

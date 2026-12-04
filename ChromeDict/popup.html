@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>빠른 사전</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <form id="form" autocomplete="off">
+      <input id="q" type="search" placeholder="단어를 입력하세요" autofocus spellcheck="false">
+    </form>
+    <div class="seg" id="seg">
+      <button type="button" data-lang="enko">영한</button>
+      <button type="button" data-lang="koko">국어</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section id="results" class="results"></section>
+    <section id="home">
+      <div class="title-row">
+        <h2>최근 검색</h2>
+        <button type="button" id="clear" class="link">지우기</button>
+      </div>
+      <div id="history" class="chips"></div>
+      <p id="nohistory" class="hint">아직 검색한 단어가 없어요.</p>
+    </section>
+  </main>
+
+  <footer>
+    <a id="web" target="_blank" rel="noopener noreferrer" hidden>네이버 사전에서 보기 ↗</a>
+    <span class="spacer"></span>
+    <button type="button" id="panel" class="link" title="사이드 패널에 띄워두기">사이드 패널 ▸</button>
+    <button type="button" id="gear" class="link" title="설정">⚙︎</button>
+  </footer>
+
+  <div id="settings" hidden>
+    <label><input type="checkbox" id="opt-dbl"> 페이지에서 단어 더블클릭하면 바로 뜻 보기</label>
+    <label><input type="checkbox" id="opt-sel"> 글자를 드래그하면 📖 버튼 보이기</label>
+    <p class="hint">
+      단축키 — 사전 창: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd>,
+      선택한 단어: <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd><br>
+      <a href="#" id="shortcuts">단축키 바꾸기</a>
+    </p>
+  </div>
+
+  <script src="render.js"></script>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
