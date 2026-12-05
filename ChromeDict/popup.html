@@ -16,7 +16,21 @@
     </div>
   </header>
 
+  <nav class="tabs">
+    <button type="button" id="tab-search" class="on">검색</button>
+    <button type="button" id="tab-book">⭐ 단어장 <span id="count"></span></button>
+  </nav>
+
   <main id="main">
+    <section id="book" hidden>
+      <div class="book-tools">
+        <input id="filter" type="search" placeholder="단어장에서 찾기" spellcheck="false">
+        <button type="button" id="export" title="빈칸 단어장 앱에서 가져올 수 있는 CSV">CSV 저장</button>
+      </div>
+      <div id="booklist"></div>
+      <p id="bookempty" class="hint">검색 결과나 페이지 말풍선에서 ☆ 를 누르면 여기에 저장돼요.<br>페이지에서 저장하면 그 단어가 들어 있던 문장도 예문으로 같이 저장돼요.</p>
+      <p class="hint right"><button type="button" id="clearbook" class="link">단어장 비우기</button></p>
+    </section>
     <section id="results" class="results"></section>
     <section id="home">
       <div class="title-row">

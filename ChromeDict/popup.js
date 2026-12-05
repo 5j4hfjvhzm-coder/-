@@ -1,6 +1,6 @@
 import { webUrl } from './naver.js';
 
-const { renderEntries, el } = globalThis.QuickDictRender;
+const { renderEntries, el, Saved } = globalThis.QuickDictRender;
 const $ = (id) => document.getElementById(id);
 const isPanel = new URLSearchParams(location.search).has('panel');
 if (isPanel) document.body.classList.add('panel');
@@ -29,6 +29,7 @@ async function paintHistory() {
 
 function run() {
   clearTimeout(timer);
+  showTab('search');
   const query = $('q').value.trim();
   const results = $('results');
   const web = $('web');
@@ -50,7 +51,7 @@ function run() {
     if (!res) return results.replaceChildren(el('div', 'msg', '사전을 불러오지 못했어요.'));
     if (!res.ok) return results.replaceChildren(el('div', 'msg', res.error));
     if (!res.entries.length) return results.replaceChildren(el('div', 'msg', `“${query}” 검색 결과가 없어요.`));
-    renderEntries(results, res.entries);
+    renderEntries(results, res.entries, { lang });
     $('main').scrollTop = 0;
   });
 }
@@ -101,6 +102,88 @@ chrome.storage.onChanged.addListener((c, area) => {
   if (area === 'sync' && c.lang && c.lang.newValue !== lang) { lang = c.lang.newValue; paintSeg(); run(); }
 });
 
+// ---- 단어장 ----
+let tab = 'search';
+function showTab(name) {
+  tab = name;
+  $('tab-search').classList.toggle('on', name === 'search');
+  $('tab-book').classList.toggle('on', name === 'book');
+  $('book').hidden = name !== 'book';
+  $('results').hidden = name !== 'search';
+  if (name === 'book') { $('home').hidden = true; $('web').hidden = true; paintBook(); }
+}
+$('tab-search').addEventListener('click', () => { showTab('search'); run(); $('q').focus(); });
+$('tab-book').addEventListener('click', () => showTab('book'));
+$('filter').addEventListener('input', () => paintBook());
+
+function highlight(sentence, word) {
+  const box = el('div', 'bk-ex');
+  const i = sentence.toLowerCase().indexOf(word.toLowerCase());
+  if (i < 0) { box.textContent = sentence; return box; }
+  box.append(sentence.slice(0, i), el('mark', null, sentence.slice(i, i + word.length)), sentence.slice(i + word.length));
+  return box;
+}
+
+async function paintBook() {
+  const all = await Saved.list();
+  $('count').textContent = all.length ? all.length : '';
+  if (tab !== 'book') return;
+  const f = $('filter').value.trim().toLowerCase();
+  const list = f ? all.filter((s) => (s.word + ' ' + s.meaning).toLowerCase().includes(f)) : all;
+  $('booklist').replaceChildren(...list.map((s) => {
+    const item = el('div', 'bk');
+    const head = el('div', 'bk-head');
+    const w = el('span', 'bk-word', s.word);
+    w.title = '다시 검색';
+    w.addEventListener('click', () => {
+      $('q').value = s.word;
+      if (s.lang && s.lang !== lang) { lang = s.lang; chrome.storage.sync.set({ lang }); paintSeg(); }
+      run();
+    });
+    head.append(w);
+    if (s.pos) head.append(el('span', 'bk-pos', s.pos));
+    const del = el('button', 'bk-del', '×');
+    del.type = 'button';
+    del.title = '단어장에서 빼기';
+    del.addEventListener('click', async () => { await Saved.remove(s.word); paintBook(); });
+    head.append(del);
+    item.append(head, el('div', 'bk-mean', s.meaning));
+    if (s.example) item.append(highlight(s.example, s.word));
+    const date = new Date(s.date).toLocaleDateString('ko-KR');
+    const meta = el('div', 'bk-meta');
+    meta.append(date);
+    if (s.url) {
+      const a = el('a', null, s.title || s.url);
+      a.href = s.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      meta.append(' · ', a);
+    }
+    item.append(meta);
+    return item;
+  }));
+  $('bookempty').hidden = all.length > 0;
+  $('clearbook').hidden = all.length === 0;
+  $('export').disabled = all.length === 0;
+}
+
+$('clearbook').addEventListener('click', async () => {
+  if (!confirm('저장한 단어를 모두 지울까요?')) return;
+  await Saved.clear();
+  paintBook();
+});
+
+// 빈칸 단어장 앱(BlankVocab)의 CSV 가져오기와 같은 열 이름
+$('export').addEventListener('click', async () => {
+  const all = await Saved.list();
+  const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const rows = [['단어(W)', '의미(M)', '발음(P)', '품사(POS)', '예문(E)', '날짜(C)'].join(',')];
+  for (const s of all) rows.push([s.word, s.meaning, s.phonetic, s.pos, s.example, s.date.slice(0, 10)].map(q).join(','));
+  const url = 'data:text/csv;charset=utf-8,' + encodeURIComponent('\ufeff' + rows.join('\r\n'));
+  await chrome.downloads.download({ url, filename: `wordbook-${new Date().toISOString().slice(0, 10)}.csv` });
+});
+
+chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.saved) paintBook(); });
+
 paintSeg();
 run();
+paintBook();
 $('q').focus();

@@ -39,6 +39,8 @@
     .qd-word sup { font-size: 10px; color: #888; }
     .qd-phon { color: #777; font-size: 12px; }
     .qd-speak { border: none; background: none; cursor: pointer; padding: 0; font-size: 13px; }
+    .qd-star { border: none; background: none; cursor: pointer; padding: 0 2px; font-size: 16px; line-height: 1; color: #bbb; margin-left: auto; }
+    .qd-star.on { color: #f5b301; }
     .qd-means { margin: 4px 0 0; padding-left: 20px; }
     .qd-means li { margin: 1px 0; }
     .qd-pos { color: #fff; background: #8a94a6; border-radius: 4px; font-size: 11px; padding: 0 4px; }
@@ -82,9 +84,24 @@
     const sel = window.getSelection();
     const text = (sel?.toString() || '').replace(/\s+/g, ' ').trim();
     if (!text || !sel.rangeCount) return null;
-    const r = sel.getRangeAt(0).getBoundingClientRect();
+    const range = sel.getRangeAt(0);
+    const r = range.getBoundingClientRect();
     const rect = r.width || r.height ? r : null;
-    return { text, rect };
+    return { text, rect, example: sentenceAround(range, text) };
+  }
+
+  // 선택한 단어가 들어 있는 문장 (단어장 예문으로 저장)
+  function sentenceAround(range, word) {
+    let node = range.commonAncestorContainer;
+    if (node.nodeType !== 1) node = node.parentElement;
+    const block = node?.closest('p, li, td, th, dd, dt, blockquote, h1, h2, h3, h4, h5, h6, div, article, section') || node;
+    const full = (block?.innerText || block?.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!full || full.length > 5000) return '';
+    const w = word.toLowerCase();
+    const sentences = full.match(/[^.!?。？！]+[.!?。？！]*["”’)]*/g) || [full];
+    const hit = sentences.map((x) => x.trim()).find((x) => x.toLowerCase().includes(w));
+    if (!hit || hit.length > 300 || hit.toLowerCase() === w) return '';
+    return hit;
   }
 
   const looksLikeWord = (t) => t.length > 0 && t.length <= MAX_LEN && /[A-Za-z가-힣]/.test(t);
@@ -99,21 +116,21 @@
     return false;
   }
 
-  function showPill(rect, text) {
+  function showPill(rect, text, example) {
     ensureHost();
     hidePill();
     pill = el('div', 'wrap');
     const b = el('button', 'pill', '📖');
     b.title = `“${text}” 뜻 보기`;
     b.addEventListener('mousedown', (e) => e.preventDefault()); // 선택 유지
-    b.addEventListener('click', (e) => { e.stopPropagation(); hidePill(); showBubble(text, rect); });
+    b.addEventListener('click', (e) => { e.stopPropagation(); hidePill(); showBubble(text, rect, example); });
     pill.append(b);
     root.append(pill);
     const r = rect || { left: 0, right: 0, top: 0, bottom: 0 };
     place(pill, { left: r.right - 15, top: r.top, bottom: r.bottom }, 30, 30);
   }
 
-  function showBubble(text, rect) {
+  function showBubble(text, rect, example = '') {
     ensureHost();
     hideAll();
     currentQuery = tidy(text) || text;
@@ -166,7 +183,10 @@
         link.href = res.url;
         if (!res.ok) body.replaceChildren(el('div', 'msg', res.error));
         else if (!res.entries.length) body.replaceChildren(el('div', 'msg', '검색 결과가 없어요.'));
-        else renderEntries(body, res.entries, { maxEntries: 4, maxMeans: 4 });
+        else renderEntries(body, res.entries, {
+          maxEntries: 4, maxMeans: 4, lang: currentLang, example,
+          sourceUrl: location.href, sourceTitle: document.title,
+        });
         place(bubble, lastRect, 340, box.offsetHeight);
       });
     }
@@ -183,7 +203,7 @@
     if (!settings.dblclick || inside(e) || isEditable(e.target)) return;
     setTimeout(() => {
       const info = selectionInfo();
-      if (info && looksLikeWord(info.text)) showBubble(info.text, info.rect);
+      if (info && looksLikeWord(info.text)) showBubble(info.text, info.rect, info.example);
     }, 0);
   }, true);
 
@@ -193,7 +213,7 @@
     if (!settings.selectButton) return;
     setTimeout(() => {
       const info = selectionInfo();
-      if (info && looksLikeWord(info.text)) showPill(info.rect, info.text);
+      if (info && looksLikeWord(info.text)) showPill(info.rect, info.text, info.example);
       else hidePill();
     }, 0);
   }, true);
@@ -201,11 +221,11 @@
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg?.type === 'show' && msg.text) {
       const info = selectionInfo();
-      showBubble(msg.text, info?.rect || null);
+      showBubble(msg.text, info?.rect || null, info?.example || '');
     } else if (msg?.type === 'lookupSelection') {
       const info = selectionInfo();
       // 선택이 있는 프레임만 반응 (all_frames 이라 여러 프레임에 전달됨)
-      if (info && info.text.length <= 200) showBubble(info.text, info.rect);
+      if (info && info.text.length <= 200) showBubble(info.text, info.rect, info.example);
     }
   });
 })();
